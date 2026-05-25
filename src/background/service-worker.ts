@@ -1,19 +1,39 @@
 import { getSettings, getTrials } from "../lib/store";
 import { planAlarms, parseAlarmName } from "../lib/scheduler";
 
+let rescheduling = false;
+let rescheduleQueued = false;
+
 async function rescheduleAll(): Promise<void> {
-  await chrome.alarms.clearAll();
-  const [trials, settings] = await Promise.all([getTrials(), getSettings()]);
-  for (const spec of planAlarms(trials, settings)) {
-    chrome.alarms.create(spec.name, { when: spec.when });
+  if (rescheduling) {
+    rescheduleQueued = true;
+    return;
+  }
+  rescheduling = true;
+  try {
+    await chrome.alarms.clearAll();
+    const [trials, settings] = await Promise.all([getTrials(), getSettings()]);
+    for (const spec of planAlarms(trials, settings)) {
+      chrome.alarms.create(spec.name, { when: spec.when });
+    }
+  } finally {
+    rescheduling = false;
+    if (rescheduleQueued) {
+      rescheduleQueued = false;
+      safeReschedule();
+    }
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => void rescheduleAll());
-chrome.runtime.onStartup.addListener(() => void rescheduleAll());
+function safeReschedule(): void {
+  rescheduleAll().catch((e) => console.error("[Trial Guard] reschedule failed", e));
+}
+
+chrome.runtime.onInstalled.addListener(safeReschedule);
+chrome.runtime.onStartup.addListener(safeReschedule);
 
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && (changes.trials || changes.settings)) void rescheduleAll();
+  if (area === "local" && (changes.trials || changes.settings)) safeReschedule();
 });
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {

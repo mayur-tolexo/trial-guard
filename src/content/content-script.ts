@@ -10,6 +10,8 @@ function todayISO(): string {
 }
 
 async function track(c: TrialCandidate): Promise<void> {
+  const existing = await getTrials();
+  if (existing.some((t) => t.domain === c.domain && t.status === "active")) return;
   const settings = await getSettings();
   const id = crypto.randomUUID();
   await saveTrial(candidateToRecord(c, todayISO(), id, settings.reminderLeadDays));
@@ -24,11 +26,22 @@ async function run(): Promise<void> {
   if (trials.some((t) => t.domain === candidate.domain && t.status === "active")) return;
 
   showTrialToast(candidate, {
-    onConfirm: (c) => void track(c),
+    onConfirm: (c) => {
+      track(c).catch((err) => console.error("[Trial Guard] failed to save trial", err));
+    },
     onDismiss: () => undefined,
   });
 }
 
 // Give dynamic pages a moment to render trial copy before scanning.
-if (document.readyState === "complete") setTimeout(() => void run(), 1500);
-else window.addEventListener("load", () => setTimeout(() => void run(), 1500));
+if (document.readyState === "complete") {
+  setTimeout(() => {
+    run().catch((err) => console.error("[Trial Guard]", err));
+  }, 1500);
+} else {
+  window.addEventListener("load", () => {
+    setTimeout(() => {
+      run().catch((err) => console.error("[Trial Guard]", err));
+    }, 1500);
+  });
+}
