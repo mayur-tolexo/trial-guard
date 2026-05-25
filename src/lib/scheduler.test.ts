@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { planAlarms, alarmName, parseAlarmName } from "./scheduler";
+import { reminderTimestamp } from "./dates";
 import type { Settings, TrialRecord } from "../types";
 
 const settings: Settings = { reminderLeadDays: 2, dayOfNudge: true };
@@ -29,6 +30,11 @@ describe("planAlarms", () => {
   it("omits alarms already in the past", () => {
     const past = new Date(2026, 5, 2, 10, 0); // Jun 2, after convert date
     expect(planAlarms([rec()], settings, past)).toEqual([]);
+  });
+  it("schedules the lead alarm at the reminder timestamp", () => {
+    const specs = planAlarms([rec()], settings, now);
+    const lead = specs.find((s) => s.name === "trial:abc:lead")!;
+    expect(lead.when).toBe(reminderTimestamp("2026-06-01", 2));
   });
 });
 

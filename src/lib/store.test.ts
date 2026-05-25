@@ -31,6 +31,10 @@ describe("store trials", () => {
     await deleteTrial("a");
     expect(await getTrials()).toEqual([]);
   });
+  it("updateTrial does nothing for an unknown id", async () => {
+    await updateTrial("ghost", { status: "kept" });
+    expect(await getTrials()).toEqual([]);
+  });
 });
 
 describe("store settings", () => {

@@ -1,9 +1,9 @@
 import type { TrialCandidate } from "../types";
 import { findRuleForUrl } from "./merchant-rules";
 
-const TRIGGER = /(free trial|cancel anytime|free for \d+\s*days?|\d+[\s-]*day free trial)/i;
+const TRIGGER = /(free trial|free for \d+\s*days?|\d+[\s-]*day free trial|\d+[\s-]*day trial)/i;
 const LENGTH = /(\d+)[\s-]*day(?:s)?\s*free\s*trial|(\d+)[\s-]*day(?:s)?\s*trial|free for (\d+)\s*days?/i;
-const PRICE = /(?:then|after)[^$₹€£]{0,15}([$₹€£])\s?(\d+(?:\.\d{1,2})?)/i;
+const PRICE = /(?:then|after)[^$₹€£]{0,30}([$₹€£])\s?(\d+(?:\.\d{1,2})?)/i;
 
 const CURRENCY: Record<string, string> = { "$": "USD", "₹": "INR", "€": "EUR", "£": "GBP" };
 
@@ -42,7 +42,7 @@ export function detectTrial(doc: Document, url: string): TrialCandidate | null {
   const currency = priceMatch ? CURRENCY[priceMatch[1]] ?? "USD" : "USD";
 
   const domain = domainOf(url);
-  const label = domain.split(".")[0] || "Unknown";
+  const label = (domain.split(".")[0] || "Unknown").replace(/-/g, " ");
   const merchant = label.charAt(0).toUpperCase() + label.slice(1);
 
   return { merchant, domain, trialLengthDays, priceAfter, currency, cancelUrl: null, source: "heuristic" };

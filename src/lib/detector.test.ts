@@ -36,4 +36,21 @@ describe("detectTrial", () => {
     document.body.innerHTML = "<p>Welcome to our homepage.</p>";
     expect(detectTrial(document, "https://acme-app.com")).toBeNull();
   });
+
+  it('does not trigger on "cancel anytime" alone', () => {
+    document.body.innerHTML = "<p>You can cancel anytime from your settings.</p>";
+    expect(detectTrial(document, "https://acme-app.com")).toBeNull();
+  });
+
+  it("parses price after a longer gap of words", () => {
+    document.body.innerHTML =
+      "<p>Start your 7-day free trial, then you'll be charged $9.99.</p>";
+    const c = detectTrial(document, "https://acme-app.com/pricing");
+    expect(c?.priceAfter).toBe(9.99);
+  });
+
+  it("titlecases a hyphenated domain as the merchant", () => {
+    document.body.innerHTML = "<p>7-day free trial, then $5/mo.</p>";
+    expect(detectTrial(document, "https://acme-app.com")?.merchant).toBe("Acme app");
+  });
 });

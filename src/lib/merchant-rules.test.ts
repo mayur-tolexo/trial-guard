@@ -18,4 +18,9 @@ describe("findRuleForUrl", () => {
   it("every rule has a cancel url", () => {
     for (const r of MERCHANT_RULES) expect(r.cancelUrl).toMatch(/^https:\/\//);
   });
+  it("each cancel url is hosted on the rule's own domain", () => {
+    for (const r of MERCHANT_RULES) {
+      expect(new URL(r.cancelUrl).hostname.endsWith(r.domain)).toBe(true);
+    }
+  });
 });
