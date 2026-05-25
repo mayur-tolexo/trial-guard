@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { planAlarms, alarmName, parseAlarmName } from "./scheduler";
+import { planAlarms, alarmName, parseAlarmName, CATCHUP_DELAY_MS } from "./scheduler";
 import { reminderTimestamp } from "./dates";
 import type { Settings, TrialRecord } from "../types";
 
@@ -27,9 +27,17 @@ describe("planAlarms", () => {
     const specs = planAlarms([rec()], { ...settings, dayOfNudge: false }, now);
     expect(specs.map((s) => s.name)).toEqual(["trial:abc:lead"]);
   });
-  it("omits alarms already in the past", () => {
+  it("omits alarms for trials past their convert date", () => {
     const past = new Date(2026, 5, 2, 10, 0); // Jun 2, after convert date
     expect(planAlarms([rec()], settings, past)).toEqual([]);
+  });
+  it("schedules a catch-up lead alarm when the reminder time passed but the trial hasn't converted", () => {
+    const afterLead = new Date(2026, 4, 31, 10, 0); // May 31: lead (May 30) passed, convert (Jun 1) still ahead
+    const specs = planAlarms([rec()], settings, afterLead);
+    const lead = specs.find((s) => s.name === "trial:abc:lead")!;
+    expect(lead.when).toBe(afterLead.getTime() + CATCHUP_DELAY_MS);
+    const dayof = specs.find((s) => s.name === "trial:abc:dayof")!;
+    expect(dayof.when).toBe(reminderTimestamp("2026-06-01", 0));
   });
   it("schedules the lead alarm at the reminder timestamp", () => {
     const specs = planAlarms([rec()], settings, now);

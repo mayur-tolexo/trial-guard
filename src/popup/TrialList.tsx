@@ -12,7 +12,7 @@ interface Props {
 
 export function TrialList({ trials, now, onKeep, onCancel, onDelete }: Props) {
   if (trials.length === 0) {
-    return <p style={{ color: "#666" }}>No trials tracked yet. Start a free trial and confirm the prompt, or add one manually.</p>;
+    return <p style={{ color: "#666" }}>No trials tracked yet. Start a free trial and confirm the prompt to track it.</p>;
   }
   const sorted = [...trials].sort((a, b) => a.convertDate.localeCompare(b.convertDate));
   return (

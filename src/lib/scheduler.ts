@@ -1,5 +1,7 @@
 import type { Settings, TrialRecord } from "../types";
-import { reminderTimestamp } from "./dates";
+import { daysUntil, reminderTimestamp } from "./dates";
+
+export const CATCHUP_DELAY_MS = 60_000;
 
 export interface AlarmSpec {
   name: string;
@@ -21,8 +23,15 @@ export function planAlarms(records: TrialRecord[], settings: Settings, now: Date
   const nowMs = now.getTime();
   for (const r of records) {
     if (r.status !== "active") continue;
+    // Skip trials already past their convert date — the charge has happened.
+    if (daysUntil(r.convertDate, now) < 0) continue;
+
+    // Always ensure a lead reminder exists; if its time already passed (e.g. Chrome
+    // was closed when it came due), fire a catch-up shortly after startup.
     const lead = reminderTimestamp(r.convertDate, r.reminderLeadDays);
-    if (lead > nowMs) out.push({ name: alarmName(r.id, "lead"), when: lead });
+    out.push({ name: alarmName(r.id, "lead"), when: lead > nowMs ? lead : nowMs + CATCHUP_DELAY_MS });
+
+    // The day-of nudge is only scheduled if it's still in the future.
     if (settings.dayOfNudge) {
       const dayOf = reminderTimestamp(r.convertDate, 0);
       if (dayOf > nowMs) out.push({ name: alarmName(r.id, "dayof"), when: dayOf });
