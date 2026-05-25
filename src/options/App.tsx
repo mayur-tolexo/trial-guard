@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Settings } from "../types";
 import { getSettings, saveSettings } from "../lib/store";
 
 export function App() {
   const [settings, setSettings] = useState<Settings>({ reminderLeadDays: 2, dayOfNudge: true });
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
@@ -27,14 +29,14 @@ export function App() {
           min={0}
           max={14}
           value={settings.reminderLeadDays}
-          onChange={(e) => void persist({ ...settings, reminderLeadDays: Number(e.target.value) })}
+          onChange={(e) => void persist({ ...settingsRef.current, reminderLeadDays: Number(e.target.value) })}
         />
       </label>
       <label style={{ display: "block", margin: "16px 0" }}>
         <input
           type="checkbox"
           checked={settings.dayOfNudge}
-          onChange={(e) => void persist({ ...settings, dayOfNudge: e.target.checked })}
+          onChange={(e) => void persist({ ...settingsRef.current, dayOfNudge: e.target.checked })}
         />{" "}
         Also nudge me on the day of the charge
       </label>

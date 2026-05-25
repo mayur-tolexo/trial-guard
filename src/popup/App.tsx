@@ -15,7 +15,7 @@ export function App() {
 
   async function onCancel(id: string) {
     const t = trials.find((x) => x.id === id);
-    if (t?.cancelUrl) chrome.tabs.create({ url: t.cancelUrl });
+    if (t?.cancelUrl) void chrome.tabs.create({ url: t.cancelUrl });
     await updateTrial(id, { status: "canceled" });
     await refresh();
   }

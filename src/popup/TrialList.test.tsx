@@ -25,6 +25,20 @@ describe("TrialList", () => {
     expect(onCancel).toHaveBeenCalledWith("a");
   });
 
+  it("fires onKeep with the trial id", () => {
+    const onKeep = vi.fn();
+    render(<TrialList trials={trials} now={new Date(2026, 4, 28)} onKeep={onKeep} onCancel={vi.fn()} onDelete={vi.fn()} />);
+    fireEvent.click(screen.getByText("Keep"));
+    expect(onKeep).toHaveBeenCalledWith("a");
+  });
+
+  it("fires onDelete with the trial id", () => {
+    const onDelete = vi.fn();
+    render(<TrialList trials={trials} now={new Date(2026, 4, 28)} onKeep={vi.fn()} onCancel={vi.fn()} onDelete={onDelete} />);
+    fireEvent.click(screen.getByText("Delete"));
+    expect(onDelete).toHaveBeenCalledWith("a");
+  });
+
   it("shows an empty state", () => {
     render(<TrialList trials={[]} now={new Date()} onKeep={vi.fn()} onCancel={vi.fn()} onDelete={vi.fn()} />);
     expect(screen.getByText(/No trials tracked/)).toBeTruthy();
